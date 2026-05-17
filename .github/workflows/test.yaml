@@ -43,11 +43,21 @@ jobs:
       - name: Run static analysis
         run: composer phpstan
   tests:
-    name: Tests
+    name: Tests (${{ matrix.version }}, async-aws/dynamo-db ${{ matrix.dynamo_db_constraint }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
         version: ['8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+        dynamo_db_constraint: ['default']
+        include:
+          - version: '8.2'
+            dynamo_db_constraint: '^3.0'
+          - version: '8.3'
+            dynamo_db_constraint: '^3.0'
+          - version: '8.4'
+            dynamo_db_constraint: '^3.0'
+          - version: '8.5'
+            dynamo_db_constraint: '^3.0'
     steps:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -55,6 +65,9 @@ jobs:
           php-version: ${{ matrix.version }}
       - name: Checkout Code
         uses: actions/checkout@v2
+      - name: Require async-aws/dynamo-db ${{ matrix.dynamo_db_constraint }}
+        if: matrix.dynamo_db_constraint != 'default'
+        run: composer require async-aws/dynamo-db:${{ matrix.dynamo_db_constraint }} --no-update
       - name: Install Dependencies
         run: composer install
       - name: Run tests
