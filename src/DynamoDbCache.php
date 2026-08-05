@@ -19,7 +19,9 @@ use Psr\SimpleCache\CacheInterface;
 use Rikudou\Clock\ClockInterface as RikudouClock;
 use Rikudou\DynamoDbCache\Converter\CacheItemConverterRegistry;
 use Rikudou\DynamoDbCache\Converter\DefaultCacheItemConverter;
+use Rikudou\DynamoDbCache\Converter\PartitionItemConverter;
 use Rikudou\DynamoDbCache\Encoder\CacheItemEncoderInterface;
+use Rikudou\DynamoDbCache\Encoder\PartitionItemEncoder;
 use Rikudou\DynamoDbCache\Encoder\SerializeItemEncoder;
 use Rikudou\DynamoDbCache\Enum\NetworkErrorMode;
 use Rikudou\DynamoDbCache\Exception\CacheItemNotFoundException;
@@ -54,6 +56,8 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
         private ?string $prefix = null,
         #[ExpectedValues(valuesFromClass: NetworkErrorMode::class)]
         private int $networkErrorMode = NetworkErrorMode::DEFAULT,
+        private bool $valueFieldBinary = false,
+        bool $valueFieldPartition = false,
     ) {
         $clock = ClockHelper::psrClock($clock);
         $this->clock = $clock;
@@ -61,11 +65,29 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
         if ($encoder === null) {
             $encoder = new SerializeItemEncoder();
         }
+        if ($valueFieldPartition) {
+            $encoder = new PartitionItemEncoder(
+                $encoder,
+                $client,
+                $tableName,
+                $primaryField,
+                $valueField,
+                $valueFieldBinary,
+            );
+        }
         $this->encoder = $encoder;
 
         if ($converter === null) {
             $converter = new CacheItemConverterRegistry(
-                new DefaultCacheItemConverter($this->encoder, $this->clock)
+                $valueFieldPartition ? new PartitionItemConverter(
+                    new DefaultCacheItemConverter($this->encoder, $this->clock),
+                    $client,
+                    $tableName,
+                    $primaryField,
+                    $ttlField,
+                    $valueField,
+                    $valueFieldBinary,
+                ) : new DefaultCacheItemConverter($this->encoder, $this->clock)
             );
         }
         $this->converter = $converter;
@@ -99,7 +121,7 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
             if (!isset($item[$this->valueField])) {
                 throw new CacheItemNotFoundException();
             }
-            $data = $item[$this->valueField]->getS() ?? null;
+            $data = ($this->valueFieldBinary ? $item[$this->valueField]->getB() : $item[$this->valueField]->getS()) ?? null;
 
             assert(method_exists($this->clock->now(), 'setTimestamp'));
 
@@ -167,7 +189,7 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
                 continue;
                 // @codeCoverageIgnoreEnd
             }
-            if (!isset($item[$this->valueField]) || $item[$this->valueField]->getS() === null) {
+            if (!isset($item[$this->valueField]) || ($this->valueFieldBinary ? $item[$this->valueField]->getB() : $item[$this->valueField]->getS()) === null) {
                 // @codeCoverageIgnoreStart
                 continue;
                 // @codeCoverageIgnoreEnd
@@ -175,7 +197,7 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
             $result[] = new DynamoCacheItem(
                 $item[$this->primaryField]->getS(),
                 true,
-                $this->encoder->decode($item[$this->valueField]->getS()),
+                $this->encoder->decode($this->valueFieldBinary ? $item[$this->valueField]->getB() : $item[$this->valueField]->getS()),
                 isset($item[$this->ttlField]) && $item[$this->ttlField]->getN() !== null
                     ? $this->clock->now()->setTimestamp((int) $item[$this->ttlField]->getN())
                     : null,
@@ -355,7 +377,7 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
                         'S' => $item->getKey(),
                     ],
                     $this->valueField => [
-                        'S' => $item->getRaw(),
+                        $this->valueFieldBinary ? 'B' : 'S' => $item->getRaw(),
                     ],
                 ],
                 'TableName' => $this->tableName,
