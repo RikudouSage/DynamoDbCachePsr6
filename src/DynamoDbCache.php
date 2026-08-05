@@ -19,7 +19,9 @@ use Psr\SimpleCache\CacheInterface;
 use Rikudou\Clock\ClockInterface as RikudouClock;
 use Rikudou\DynamoDbCache\Converter\CacheItemConverterRegistry;
 use Rikudou\DynamoDbCache\Converter\DefaultCacheItemConverter;
+use Rikudou\DynamoDbCache\Converter\PartitionItemConverter;
 use Rikudou\DynamoDbCache\Encoder\CacheItemEncoderInterface;
+use Rikudou\DynamoDbCache\Encoder\PartitionItemEncoder;
 use Rikudou\DynamoDbCache\Encoder\SerializeItemEncoder;
 use Rikudou\DynamoDbCache\Enum\NetworkErrorMode;
 use Rikudou\DynamoDbCache\Exception\CacheItemNotFoundException;
@@ -55,6 +57,7 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
         #[ExpectedValues(valuesFromClass: NetworkErrorMode::class)]
         private int $networkErrorMode = NetworkErrorMode::DEFAULT,
         private bool $valueFieldBinary = false,
+        bool $valueFieldPartition = false,
     ) {
         $clock = ClockHelper::psrClock($clock);
         $this->clock = $clock;
@@ -62,11 +65,29 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
         if ($encoder === null) {
             $encoder = new SerializeItemEncoder();
         }
+        if ($valueFieldPartition) {
+            $encoder = new PartitionItemEncoder(
+                $encoder,
+                $client,
+                $tableName,
+                $primaryField,
+                $valueField,
+                $valueFieldBinary,
+            );
+        }
         $this->encoder = $encoder;
 
         if ($converter === null) {
             $converter = new CacheItemConverterRegistry(
-                new DefaultCacheItemConverter($this->encoder, $this->clock)
+                $valueFieldPartition ? new PartitionItemConverter(
+                    new DefaultCacheItemConverter($this->encoder, $this->clock),
+                    $client,
+                    $tableName,
+                    $primaryField,
+                    $ttlField,
+                    $valueField,
+                    $valueFieldBinary,
+                ) : new DefaultCacheItemConverter($this->encoder, $this->clock)
             );
         }
         $this->converter = $converter;
