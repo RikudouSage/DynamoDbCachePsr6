@@ -521,6 +521,10 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
 
     private function getExceptionForInvalidKey(string $key): ?InvalidArgumentException
     {
+        if ($key === '') {
+            return new InvalidArgumentException('The key cannot be empty');
+        }
+
         if (strpbrk($key, self::RESERVED_CHARACTERS) !== false) {
             return new InvalidArgumentException(
                 sprintf(
@@ -554,6 +558,10 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
 
     private function getKey(string $key): string
     {
+        if ($exception = $this->getExceptionForInvalidKey($key)) {
+            throw $exception;
+        }
+
         if ($this->prefix !== null) {
             return $this->prefix . $key;
         }

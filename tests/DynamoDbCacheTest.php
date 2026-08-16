@@ -1118,6 +1118,39 @@ final class DynamoDbCacheTest extends TestCase
         self::assertTrue(true);
     }
 
+    /**
+     * @dataProvider emptyKeyOperationProvider
+     */
+    public function testOperationsRejectEmptyKey(string $method, array $arguments)
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->instance->{$method}(...$arguments);
+    }
+
+    public function testPrefixedCacheRejectsEmptyKey()
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->instancePrefixed->getItem('');
+    }
+
+    public function emptyKeyOperationProvider(): iterable
+    {
+        yield 'getItem' => ['getItem', ['']];
+        yield 'getItems' => ['getItems', [['']]];
+        yield 'deleteItem' => ['deleteItem', ['']];
+        yield 'deleteItems' => ['deleteItems', [['']]];
+        yield 'hasItem' => ['hasItem', ['']];
+        yield 'get' => ['get', ['']];
+        yield 'set' => ['set', ['', 'value']];
+        yield 'delete' => ['delete', ['']];
+        yield 'getMultiple' => ['getMultiple', [['']]];
+        yield 'setMultiple' => ['setMultiple', [['' => 'value']]];
+        yield 'deleteMultiple' => ['deleteMultiple', [['']]];
+        yield 'has' => ['has', ['']];
+    }
+
     public function testIterables()
     {
         $iterable = new ArrayIterator(['test123']);
