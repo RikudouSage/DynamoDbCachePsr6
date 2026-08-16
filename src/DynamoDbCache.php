@@ -463,17 +463,17 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
      */
     public function getMultiple($keys, $default = null): iterable
     {
-        $result = array_combine(
-            $this->iterableToArray($keys),
-            array_map(function (DynamoCacheItem $item) use ($default) {
-                if ($item->isHit()) {
-                    return $item->get();
-                }
+        $keys = $this->iterableToArray($keys);
+        $items = [];
+        foreach ($this->getItems($keys) as $item) {
+            $items[$item->getKey()] = $item;
+        }
 
-                return $default;
-            }, $this->iterableToArray($this->getItems($this->iterableToArray($keys))))
-        );
-        assert(is_array($result));
+        $result = [];
+        foreach ($keys as $key) {
+            $item = $items[$this->getKey($key)];
+            $result[$key] = $item->isHit() ? $item->get() : $default;
+        }
 
         return $result;
     }
