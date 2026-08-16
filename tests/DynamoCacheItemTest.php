@@ -46,6 +46,13 @@ final class DynamoCacheItemTest extends TestCase
         self::assertEquals(self::DEFAULT_VALUE, $this->instance->get());
     }
 
+    public function testGetReturnsNullForCacheMiss()
+    {
+        $this->instance->expiresAt(new DateTime('2030-01-01 14:50:00'));
+
+        self::assertNull($this->instance->get());
+    }
+
     public function testIsHit()
     {
         self::assertEquals(self::DEFAULT_IS_HIT, $this->instance->isHit());

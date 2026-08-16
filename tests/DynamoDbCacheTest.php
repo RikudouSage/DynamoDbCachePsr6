@@ -161,7 +161,7 @@ final class DynamoDbCacheTest extends TestCase
         // expired item
         $item = $this->instance->getItem('test456');
         self::assertEquals('test456', $item->getKey());
-        self::assertEquals(6, $item->get());
+        self::assertNull($item->get());
         self::assertFalse($item->isHit());
         self::assertEquals(1262300400, $item->getExpiresAt()->getTimestamp());
         self::assertEquals('i:6;', $item->getRaw());
@@ -198,7 +198,7 @@ final class DynamoDbCacheTest extends TestCase
         // expired item
         $item = $this->instancePrefixed->getItem('test456');
         self::assertEquals($this->prefix . 'test456', $item->getKey());
-        self::assertEquals(6, $item->get());
+        self::assertNull($item->get());
         self::assertFalse($item->isHit());
         self::assertEquals(1262300400, $item->getExpiresAt()->getTimestamp());
         self::assertEquals('i:6;', $item->getRaw());
@@ -260,7 +260,7 @@ final class DynamoDbCacheTest extends TestCase
                     break;
                 case 'test456':
                     self::assertEquals('test456', $item->getKey());
-                    self::assertEquals(6, $item->get());
+                    self::assertNull($item->get());
                     self::assertFalse($item->isHit());
                     self::assertEquals(1262300400, $item->getExpiresAt()->getTimestamp());
                     self::assertEquals('i:6;', $item->getRaw());
@@ -353,7 +353,7 @@ final class DynamoDbCacheTest extends TestCase
                     break;
                 case $this->prefix . 'test456':
                     self::assertEquals($this->prefix . 'test456', $item->getKey());
-                    self::assertEquals(6, $item->get());
+                    self::assertNull($item->get());
                     self::assertFalse($item->isHit());
                     self::assertEquals(1262300400, $item->getExpiresAt()->getTimestamp());
                     self::assertEquals('i:6;', $item->getRaw());
@@ -604,7 +604,7 @@ final class DynamoDbCacheTest extends TestCase
         self::assertTrue($result);
 
         self::assertFalse($cacheItem->isHit());
-        self::assertEquals('test654', $cacheItem->get());
+        self::assertNull($cacheItem->get());
         self::assertEquals('2030-01-01 15:30:45', $cacheItem->getExpiresAt()->format('Y-m-d H:i:s'));
 
         $result = $this->instance->save($this->getEmptyBaseCacheItem());
@@ -626,7 +626,7 @@ final class DynamoDbCacheTest extends TestCase
         self::assertTrue($result);
 
         self::assertFalse($cacheItem->isHit());
-        self::assertEquals('test654', $cacheItem->get());
+        self::assertNull($cacheItem->get());
         self::assertEquals('2030-01-01 15:30:45', $cacheItem->getExpiresAt()->format('Y-m-d H:i:s'));
 
         $result = $this->instancePrefixed->save($this->getEmptyBaseCacheItem());
@@ -648,7 +648,7 @@ final class DynamoDbCacheTest extends TestCase
         self::assertTrue($result);
 
         self::assertFalse($cacheItem->isHit());
-        self::assertEquals('test654', $cacheItem->get());
+        self::assertNull($cacheItem->get());
         self::assertEquals('2030-01-01 15:30:45', $cacheItem->getExpiresAt()->format('Y-m-d H:i:s'));
     }
 

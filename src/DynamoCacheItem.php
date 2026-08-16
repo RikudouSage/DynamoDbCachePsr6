@@ -33,7 +33,7 @@ final class DynamoCacheItem implements CacheItemInterface
 
     public function get(): mixed
     {
-        return $this->encoder->decode($this->value);
+        return $this->isHit() ? $this->encoder->decode($this->value) : null;
     }
 
     public function isHit(): bool
