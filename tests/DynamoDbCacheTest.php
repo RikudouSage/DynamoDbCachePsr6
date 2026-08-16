@@ -511,7 +511,7 @@ final class DynamoDbCacheTest extends TestCase
         self::assertTrue($result);
 
         $result = $this->instance->deleteItem('test852');
-        self::assertFalse($result);
+        self::assertTrue($result);
 
         $item = $this->instance->getItem('test123');
         self::assertTrue($this->instance->deleteItem($item));
@@ -520,7 +520,17 @@ final class DynamoDbCacheTest extends TestCase
         self::assertTrue($this->instance->deleteItem($item));
 
         $item = $this->instance->getItem('test852');
-        self::assertFalse($this->instance->deleteItem($item));
+        self::assertTrue($this->instance->deleteItem($item));
+    }
+
+    public function testDeleteItemReturnsTrueForMissingItem()
+    {
+        self::assertTrue($this->instance->deleteItem('missing'));
+    }
+
+    public function testDeleteReturnsTrueForMissingItem()
+    {
+        self::assertTrue($this->instance->delete('missing'));
     }
 
     public function testDeleteItemPrefixed()
@@ -535,7 +545,7 @@ final class DynamoDbCacheTest extends TestCase
         self::assertTrue($result);
 
         $result = $this->instancePrefixed->deleteItem('test852');
-        self::assertFalse($result);
+        self::assertTrue($result);
 
         $item = $this->instancePrefixed->getItem('test123');
         self::assertTrue($this->instancePrefixed->deleteItem($item));
@@ -544,7 +554,7 @@ final class DynamoDbCacheTest extends TestCase
         self::assertTrue($this->instancePrefixed->deleteItem($item));
 
         $item = $this->instancePrefixed->getItem('test852');
-        self::assertFalse($this->instancePrefixed->deleteItem($item));
+        self::assertTrue($this->instancePrefixed->deleteItem($item));
     }
 
     public function testDeleteItemNonDefaultKeys()
@@ -553,7 +563,7 @@ final class DynamoDbCacheTest extends TestCase
         self::assertTrue($result);
 
         $result = $this->instanceCustom->deleteItem('test852');
-        self::assertFalse($result);
+        self::assertTrue($result);
     }
 
     public function testDeleteItemsDefaultKeys()
@@ -778,7 +788,7 @@ final class DynamoDbCacheTest extends TestCase
         self::assertTrue($this->instance->delete('test123'));
         self::assertTrue($this->instance->delete('test456'));
         self::assertTrue($this->instance->delete('test789'));
-        self::assertFalse($this->instance->delete('test852'));
+        self::assertTrue($this->instance->delete('test852'));
     }
 
     public function testDeletePrefix()
@@ -786,7 +796,7 @@ final class DynamoDbCacheTest extends TestCase
         self::assertTrue($this->instancePrefixed->delete('test123'));
         self::assertTrue($this->instancePrefixed->delete('test456'));
         self::assertTrue($this->instancePrefixed->delete('test789'));
-        self::assertFalse($this->instancePrefixed->delete('test852'));
+        self::assertTrue($this->instancePrefixed->delete('test852'));
     }
 
     public function testGetMultiple()
