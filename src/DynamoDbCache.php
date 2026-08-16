@@ -433,6 +433,10 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
      */
     public function set($key, $value, $ttl = null): bool
     {
+        if ($ttl !== null && $this->isNonPositiveTtl($ttl)) {
+            return $this->delete($key);
+        }
+
         $item = $this->getItem($key);
         if ($ttl !== null) {
             $item->expiresAfter($ttl);
@@ -486,6 +490,12 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
      */
     public function setMultiple($values, $ttl = null): bool
     {
+        if ($ttl !== null && $this->isNonPositiveTtl($ttl)) {
+            $values = $this->iterableToArray($values);
+
+            return count($values) === 0 || $this->deleteMultiple(array_keys($values));
+        }
+
         foreach ($values as $key => $value) {
             $item = $this->getItem($key);
             $item->set($value);
@@ -517,6 +527,19 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
     public function has($key): bool
     {
         return $this->hasItem($key);
+    }
+
+    private function isNonPositiveTtl(int|DateInterval $ttl): bool
+    {
+        if (is_int($ttl)) {
+            return $ttl <= 0;
+        }
+
+        $now = $this->clock->now();
+        $expiration = clone $now;
+        assert(method_exists($expiration, 'add'));
+
+        return $expiration->add($ttl) <= $now;
     }
 
     private function getExceptionForInvalidKey(string $key): ?InvalidArgumentException

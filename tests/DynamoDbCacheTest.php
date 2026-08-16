@@ -91,6 +91,8 @@ final class DynamoDbCacheTest extends TestCase
 
     private $itemPoolSaved = [];
 
+    private $itemPoolDeleted = [];
+
     /**
      * @var DynamoDbCache
      */
@@ -771,6 +773,44 @@ final class DynamoDbCacheTest extends TestCase
             '2030-01-02 15:00:03',
             (new DateTime())->setTimestamp(end($this->itemPoolSaved)['ttl']['N'])->format('Y-m-d H:i:s')
         );
+    }
+
+    /**
+     * @dataProvider nonPositiveTtlProvider
+     *
+     * @param int|DateInterval $ttl
+     */
+    public function testSetDeletesItemForNonPositiveTtl($ttl)
+    {
+        self::assertTrue($this->instance->set('test123', 'replacement', $ttl));
+        self::assertCount(0, $this->itemPoolSaved);
+        self::assertSame(['test123'], $this->itemPoolDeleted);
+    }
+
+    /**
+     * @dataProvider nonPositiveTtlProvider
+     *
+     * @param int|DateInterval $ttl
+     */
+    public function testSetMultipleDeletesItemsForNonPositiveTtl($ttl)
+    {
+        self::assertTrue($this->instance->setMultiple([
+            'test123' => 'replacement',
+            'test789' => 'replacement',
+        ], $ttl));
+        self::assertCount(0, $this->itemPoolSaved);
+        self::assertSame(['test123', 'test789'], $this->itemPoolDeleted);
+    }
+
+    public function nonPositiveTtlProvider(): iterable
+    {
+        yield 'zero integer' => [0];
+        yield 'negative integer' => [-1];
+        yield 'zero interval' => [new DateInterval('PT0S')];
+
+        $negativeInterval = new DateInterval('PT1S');
+        $negativeInterval->invert = 1;
+        yield 'negative interval' => [$negativeInterval];
     }
 
     public function testDelete()
@@ -1463,6 +1503,13 @@ final class DynamoDbCacheTest extends TestCase
                         ],
                     ],
                 ]);
+
+                $reflection = new ReflectionObject($this->parent);
+                $pool = $reflection->getProperty('itemPoolDeleted');
+                $pool->setAccessible(true);
+                $currentPool = $pool->getValue($this->parent);
+                $currentPool[] = $key;
+                $pool->setValue($this->parent, $currentPool);
 
                 $client = new MockHttpClient(new MockResponse('{}'));
                 return new DeleteItemOutput(
