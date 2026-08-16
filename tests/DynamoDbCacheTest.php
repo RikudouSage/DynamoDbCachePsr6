@@ -824,6 +824,32 @@ final class DynamoDbCacheTest extends TestCase
         self::assertEquals('defaultValue', $result['test852']);
     }
 
+    public function testGetMultipleMapsValuesByKeyWhenResponseOrderDiffers()
+    {
+        $client = $this->createMock(DynamoDbClient::class);
+        $httpClient = new MockHttpClient(new MockResponse(json_encode([
+            'Responses' => [
+                'test' => [
+                    $this->itemPoolDefault[2],
+                    $this->itemPoolDefault[0],
+                ],
+            ],
+        ])));
+        $client->method('batchGetItem')->willReturn(new BatchGetItemOutput(
+            new Response(
+                $httpClient->request('GET', 'https://example.com'),
+                $httpClient,
+                new NullLogger()
+            )
+        ));
+        $cache = new DynamoDbCache('test', $client);
+
+        $result = $cache->getMultiple(['test123', 'test789']);
+
+        self::assertSame('test', $result['test123']);
+        self::assertInstanceOf(stdClass::class, $result['test789']);
+    }
+
     public function testGetMultiplePrefixed()
     {
         $result = $this->instancePrefixed->getMultiple([
