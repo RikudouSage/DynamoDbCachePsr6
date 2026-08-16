@@ -288,11 +288,11 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
         try {
             $item = $this->getRawItem($key);
         } catch (CacheItemNotFoundException $e) {
-            return false;
+            return !$e->getPrevious() instanceof NetworkException;
         }
 
         if (!isset($item[$this->valueField])) {
-            return false;
+            return true;
         }
 
         return $this->client->deleteItem([
