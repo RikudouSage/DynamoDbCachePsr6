@@ -130,7 +130,7 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
      *
      * @throws InvalidArgumentException
      *
-     * @return iterable<int, DynamoCacheItem>
+     * @return iterable<string, DynamoCacheItem>
      */
     public function getItems(array $keys = []): iterable
     {
@@ -201,7 +201,11 @@ final class DynamoDbCache implements CacheItemPoolInterface, CacheInterface
             }
         }
 
-        return $result;
+        return (function () use ($result) {
+            foreach ($result as $cacheItem) {
+                yield $cacheItem->getKey() => $cacheItem;
+            }
+        })();
     }
 
     /**

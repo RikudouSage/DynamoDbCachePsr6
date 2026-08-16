@@ -238,6 +238,16 @@ final class DynamoDbCacheTest extends TestCase
         self::assertCount(0, $this->instance->getItems());
     }
 
+    public function testGetItemsAreKeyedByCacheKey()
+    {
+        $keys = [];
+        foreach ($this->instance->getItems(['test123', '123']) as $key => $item) {
+            $keys[] = $key;
+        }
+
+        self::assertSame(['test123', '123'], $keys);
+    }
+
     public function testGetItemsDefaultFields()
     {
         $result = $this->instance->getItems([
@@ -247,6 +257,7 @@ final class DynamoDbCacheTest extends TestCase
             'test852',
             'test258',
         ]);
+        $result = iterator_to_array($result);
 
         self::assertCount(5, $result);
         foreach ($result as $item) {
@@ -340,6 +351,7 @@ final class DynamoDbCacheTest extends TestCase
             'test852',
             'test258',
         ]);
+        $result = iterator_to_array($result);
 
         self::assertCount(5, $result);
         foreach ($result as $item) {
@@ -392,6 +404,7 @@ final class DynamoDbCacheTest extends TestCase
             'test123',
             'test789',
         ]);
+        $result = iterator_to_array($result);
 
         self::assertCount(2, $result);
         foreach ($result as $item) {
